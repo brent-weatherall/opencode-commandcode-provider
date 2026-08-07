@@ -2,10 +2,9 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "commandcode/deepseek-v4-flash",
   "small_model": "commandcode/deepseek-v4-flash",
-  "plugin": ["commandcode-go-opencode-provider/server"],
-  "provider": {
+  "plugins": ["commandcode-go-opencode-provider/v2"],
+  "providers": {
     "commandcode": {
-      "npm": "commandcode-go-opencode-provider",
       "name": "Command Code",
       "env": ["COMMANDCODE_API_KEY"]
     }
