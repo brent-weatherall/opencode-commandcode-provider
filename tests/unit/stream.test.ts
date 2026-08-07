@@ -166,6 +166,38 @@ test("handles error events", async () => {
   expect(parts[0]).toMatchObject({ type: "error", error: "Something broke" })
 })
 
+test("stringifies object error payloads instead of emitting [object Object]", async () => {
+  const body = streamFromChunks([
+    sseEvent({
+      type: "error",
+      error: {
+        type: "server_error",
+        message: "Service temporarily unavailable. Please try again shortly.",
+        statusCode: 503,
+        isRetryable: true,
+      },
+    }),
+  ])
+  const stream = parseStreamEvents(body)
+  const parts = await collectStream(stream)
+  expect(parts[0]).toMatchObject({
+    type: "error",
+    error: "Service temporarily unavailable. Please try again shortly.",
+  })
+  expect(parts[0].error).not.toContain("[object Object]")
+})
+
+test("falls back to JSON when object error has no message", async () => {
+  const body = streamFromChunks([
+    sseEvent({ type: "error", error: { type: "server_error", statusCode: 503 } }),
+  ])
+  const stream = parseStreamEvents(body)
+  const parts = await collectStream(stream)
+  expect(parts[0]).toMatchObject({ type: "error" })
+  expect(parts[0].error).toContain("503")
+  expect(parts[0].error).not.toContain("[object Object]")
+})
+
 test("handles response-metadata event", async () => {
   const body = streamFromChunks([sseEvent({ type: "response-metadata", id: "req-1", modelId: "model-v1" })])
   const stream = parseStreamEvents(body)

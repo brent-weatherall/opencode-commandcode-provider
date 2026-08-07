@@ -101,8 +101,19 @@ function toStreamPart(event: RawEvent): LanguageModelV3StreamPart | null {
         modelId: event.modelId as string | undefined,
       }
 
-    case "error":
-      return { type: "error", error: event.error ?? event.message ?? "Unknown error" }
+    case "error": {
+      const raw = event.error ?? event.message ?? "Unknown error"
+      let text: string
+      if (typeof raw === "string") {
+        text = raw
+      } else if (typeof raw === "object" && raw !== null) {
+        const obj = raw as Record<string, unknown>
+        text = typeof obj.message === "string" ? obj.message : JSON.stringify(raw)
+      } else {
+        text = JSON.stringify(raw)
+      }
+      return { type: "error", error: text }
+    }
 
     default:
       return null
