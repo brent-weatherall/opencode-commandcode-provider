@@ -1,30 +1,14 @@
-import { readFileSync } from "fs"
-import { join, dirname } from "path"
-import { fileURLToPath } from "url"
+import { loadModels, toConfigKey, toV1ModelConfig } from "./src/models.js"
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-
-interface ModelEntry {
-  id: string
-  name: string
-  tier: "premium" | "open-source"
-  reasoning: boolean
-  tool_call: boolean
-  cost: { input: number; output: number; cache_read?: number; cache_write?: number }
-  limit: { context: number; output: number }
-}
-
-function loadModels(): ModelEntry[] {
-  const modelsPath = join(__dirname, "models.json")
-  return JSON.parse(readFileSync(modelsPath, "utf-8"))
-}
-
-function toConfigKey(id: string): string {
-  const slashIdx = id.indexOf("/")
-  const short = slashIdx >= 0 ? id.slice(slashIdx + 1) : id
-  return short.toLowerCase()
-}
-
+/**
+ * Legacy OpenCode V1 plugin entrypoint.
+ *
+ * The default export is a factory returning a `{ config, auth }` hook object,
+ * which the V1 runtime uses to inject the `provider.commandcode` block and
+ * register the API-key auth method. This entrypoint is kept for V1 users.
+ *
+ * @deprecated OpenCode V2 uses the `./v2` entrypoint instead.
+ */
 export default async function commandcodePlugin() {
   return {
     config: async (config: Record<string, unknown>) => {
@@ -43,19 +27,7 @@ export default async function commandcodePlugin() {
         const models = loadModels()
         const modelsObj: Record<string, unknown> = {}
         for (const entry of models) {
-          const key = toConfigKey(entry.id)
-          const costObj: Record<string, number> = { input: entry.cost.input, output: entry.cost.output }
-          if (entry.cost.cache_read !== undefined) costObj.cache_read = entry.cost.cache_read
-          if (entry.cost.cache_write !== undefined) costObj.cache_write = entry.cost.cache_write
-
-          modelsObj[key] = {
-            id: entry.id,
-            name: entry.name,
-            reasoning: entry.reasoning,
-            tool_call: entry.tool_call,
-            cost: costObj,
-            limit: entry.limit,
-          }
+          modelsObj[toConfigKey(entry.id)] = toV1ModelConfig(entry)
         }
         cc.models = modelsObj
       }

@@ -28,6 +28,34 @@ Run `/models` to pick from available models:
 /models
 ```
 
+## OpenCode 2 (V2)
+
+OpenCode 2 (the `opencode2` CLI) uses a new plugin API. V2 loads a plugin from
+the module's default export (`{ id, setup }`), which registers the Command Code
+provider and its full model catalog through the catalog transform API.
+
+Add the plugin to your `opencode.json` or `opencode.jsonc`:
+
+```json
+{
+  "plugins": ["commandcode-go-opencode-provider/v2"]
+}
+```
+
+No `provider` block or model list is required — the plugin registers all models
+from [`models.json`](./models.json) automatically. Set your API key either via
+`/connect`, or with the `COMMANDCODE_API_KEY` environment variable:
+
+```bash
+COMMANDCODE_API_KEY=your-key opencode2
+```
+
+Select a model with `/models`, for example `commandcode/deepseek-v4-flash`.
+
+> **Note for V1 users:** the `plugin`/`provider` configuration in the next
+> section remains the entrypoint for the legacy `opencode` CLI and is
+> unchanged.
+
 ## Manual Configuration
 
 If you prefer to configure manually, add this to your `opencode.json`:
@@ -108,6 +136,14 @@ For local testing, create `opencode.local.json` (gitignored) with `file://` path
 ```
 
 Run `opencode --config opencode.local.json` to test with your local build.
+
+For OpenCode 2, use the `/v2` entrypoint with a `file://` path:
+
+```json
+{
+  "plugins": ["file:///path/to/commandcode-go-opencode-provider/v2"]
+}
+```
 
 ### Sync Models
 
